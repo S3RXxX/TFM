@@ -221,3 +221,25 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Thesis project ---
+# Large / regenerable experiment outputs
+results/runs/
+results/checkpoints/
+wandb/
+mlruns/
+# Papers (copyright, size)
+literature/pdfs/
+# LaTeX build artefacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+report/**/*.log
+report/*.pdf
