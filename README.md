@@ -52,6 +52,31 @@ Class hierarchy: `MultiAgentEnv` (API) -> `RepeatedGameEnv`
 (rounds, history, observations) -> `MatrixGameEnv` / ultimatum games /
 `TandemGameEnv` -> concrete games.
 
+## Fixed-strategy opponents
+
+`src/tfm/opponents/` contains classic strategies for two-action games
+(action 0 = cooperate, 1 = defect): `all_c`, `all_d`, `random`, `tft`,
+`stft` (suspicious TFT), `gtft` (generous TFT), `tf2t`, `grim` and `wsls`.
+All except Grim Trigger and TF2T are `MemoryOneStrategy` instances, defined
+by their cooperation probabilities after CC, CD, DC and DD.
+
+```python
+from tfm.envs import make
+from tfm.opponents import make_strategy, play_episode
+
+result = play_episode(
+    make("ipd", num_rounds=100, noise=0.05),
+    {"player_0": make_strategy("tft"), "player_1": make_strategy("grim")},
+    seed=0,
+)
+result.returns, result.cooperation_rates
+```
+
+To use a strategy as the opponent of a learning agent: call `reset(seed)`
+at the start of the episode, `act()` for its action each round, and
+`observe(own_action, opponent_action)` with the executed actions from
+`infos[agent]["actions"]` after each step.
+
 ## Repository layout
 
 | Folder | Contents |
