@@ -29,7 +29,8 @@ All games follow the [PettingZoo](https://pettingzoo.farama.org/) Parallel API
 | `"ipd"` | `IteratedPrisonersDilemma` | Iterated Prisoner's Dilemma (default payoffs R,S,T,P = 3,0,5,1) |
 | `"matching_pennies"` | `IteratedMatchingPennies` | Zero-sum; `player_0` matches, `player_1` mismatches |
 | `"chicken"` | `IteratedChicken` | Chicken / Hawk-Dove (default R,S,T,P = 0,-1,1,-10) |
-| `"ultimatum"` | `UltimatumGameEnv` | Repeated ultimatum game (strategy method, discrete offers, alternating roles) |
+| `"ultimatum"` | `UltimatumGameEnv` | Repeated ultimatum game, strategy method: offer and acceptance threshold chosen simultaneously |
+| `"ultimatum_sequential"` | `SequentialUltimatumGameEnv` | Repeated ultimatum game in two steps: offer, then accept/reject after seeing it (uses action masks) |
 | `"tandem"` | `TandemGameEnv` | Tandem game of Letcher et al. (2019), continuous actions |
 
 ```python
@@ -44,8 +45,11 @@ while env.agents:
 
 Observations contain the last `memory` rounds, each seen from the observing
 agent's perspective; `env.history` keeps the full interaction history of the
-episode. Class hierarchy: `MultiAgentEnv` (API) -> `RepeatedGameEnv`
-(rounds, history, observations) -> `MatrixGameEnv` / `UltimatumGameEnv` /
+episode. Games where only one player moves at a time report the allowed
+actions in `infos[agent]["action_mask"]`; sample with
+`env.action_space(agent).sample(mask=infos[agent]["action_mask"])`.
+Class hierarchy: `MultiAgentEnv` (API) -> `RepeatedGameEnv`
+(rounds, history, observations) -> `MatrixGameEnv` / ultimatum games /
 `TandemGameEnv` -> concrete games.
 
 ## Repository layout

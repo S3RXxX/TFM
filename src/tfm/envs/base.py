@@ -111,6 +111,12 @@ class MultiAgentEnv(ParallelEnv[AgentID, np.ndarray, Any], ABC):
                 raise ValueError(
                     f"Invalid action {actions[agent]!r} for {agent}; expected {space}."
                 )
+            mask = self._action_mask(agent)
+            if mask is not None and not mask[action]:
+                raise ValueError(
+                    f"Action {actions[agent]!r} of {agent} is not allowed now; "
+                    f"allowed actions: {np.flatnonzero(mask).tolist()}."
+                )
             processed[agent] = action
         return self._step(processed)
 
@@ -124,6 +130,15 @@ class MultiAgentEnv(ParallelEnv[AgentID, np.ndarray, Any], ABC):
     def _preprocess_action(self, agent: AgentID, action: Any) -> Any:
         """Convert a submitted action to its canonical form (default: unchanged)."""
         return action
+
+    def _action_mask(self, agent: AgentID) -> np.ndarray | None:
+        """Actions currently allowed for ``agent`` (``int8`` array), or None if all are.
+
+        Only meaningful for ``Discrete`` action spaces. ``step`` rejects masked
+        actions; environments that use masks report them in
+        ``infos[agent]["action_mask"]``.
+        """
+        return None
 
     @abstractmethod
     def _build_observation_space(self, agent: AgentID) -> spaces.Space: ...
@@ -180,9 +195,16 @@ class RepeatedGameEnv(MultiAgentEnv):
     no terminal state, the horizon is a time limit. ``terminations`` is
     therefore always False. The complete history of the episode is kept in
     ``self.history`` for analysis.
+
+    Multi-stage rounds: a round may take several environment steps (e.g. a
+    proposal followed by a response). ``_play_round`` then returns None while
+    the round is still in progress; such intermediate steps give reward 0 and
+    add nothing to the history. ``stages_per_round`` is the number of steps
+    per round, so an episode lasts ``num_rounds * stages_per_round`` steps.
     """
 
     _obs_dtype: type = np.float32
+    stages_per_round: int = 1
 
     def __init__(
         self,
@@ -203,8 +225,12 @@ class RepeatedGameEnv(MultiAgentEnv):
 
     # -------------------------------------------------- game-specific hooks
     @abstractmethod
-    def _play_round(self, actions: dict[AgentID, Any]) -> RoundRecord:
-        """Play one round with the given (validated) actions."""
+    def _play_round(self, actions: dict[AgentID, Any]) -> RoundRecord | None:
+        """Play one step with the given (validated) actions.
+
+        Return the record of the round once it is complete, or None if the
+        round continues (multi-stage rounds only).
+        """
 
     @abstractmethod
     def _round_bounds(self, agent: AgentID) -> tuple[np.ndarray, np.ndarray]:
@@ -227,6 +253,11 @@ class RepeatedGameEnv(MultiAgentEnv):
 
     def _on_round_end(self) -> None:
         """Update game-specific state after a round has been recorded."""
+
+    def _agent_info(self, agent: AgentID) -> dict[str, Any]:
+        """Extra entries for ``infos[agent]`` after reset and after every step."""
+        mask = self._action_mask(agent)
+        return {} if mask is None else {"action_mask": mask.copy()}
 
     def _format_action(self, agent: AgentID, action: Any) -> str:
         return str(action)
@@ -275,11 +306,21 @@ class RepeatedGameEnv(MultiAgentEnv):
         self.history = []
         self._on_reset(options)
         observations = {agent: self._observe(agent) for agent in self.agents}
-        infos = {agent: {"round": 0} for agent in self.agents}
+        infos = {agent: {"round": 0, **self._agent_info(agent)} for agent in self.agents}
         return observations, infos
 
     def _step(self, actions: dict[AgentID, Any]):
         record = self._play_round(actions)
+        if record is None:  # the round continues: intermediate step of a multi-stage round
+            observations = {agent: self._observe(agent) for agent in self.agents}
+            rewards = {agent: 0.0 for agent in self.agents}
+            terminations = {agent: False for agent in self.agents}
+            truncations = {agent: False for agent in self.agents}
+            infos = {
+                agent: {"round": self.round, **self._agent_info(agent)} for agent in self.agents
+            }
+            return observations, rewards, terminations, truncations, infos
+
         self.history.append(record)
         self.round += 1
         self._on_round_end()
@@ -295,6 +336,7 @@ class RepeatedGameEnv(MultiAgentEnv):
                 "actions": dict(record.actions),
                 "intended_actions": dict(record.intended_actions),
                 **record.extra,
+                **self._agent_info(agent),
             }
             for agent in self.agents
         }

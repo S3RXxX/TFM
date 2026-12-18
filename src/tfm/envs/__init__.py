@@ -7,9 +7,19 @@ from tfm.envs.matrix_game import PLAYER_0, PLAYER_1, MatrixGameEnv, symmetric_2x
 from tfm.envs.prisoners_dilemma import COOPERATE, DEFECT, IteratedPrisonersDilemma
 from tfm.envs.registry import ENVIRONMENTS, make
 from tfm.envs.tandem import TandemGameEnv, tandem_gradients, tandem_losses
-from tfm.envs.ultimatum import UltimatumGameEnv
+from tfm.envs.ultimatum import (
+    ACCEPT,
+    REJECT,
+    WAIT,
+    SequentialUltimatumGameEnv,
+    UltimatumGameEnv,
+)
 
 __all__ = [
+    "ACCEPT",
+    "REJECT",
+    "WAIT",
+    "SequentialUltimatumGameEnv",
     "COOPERATE",
     "DEFECT",
     "ENVIRONMENTS",

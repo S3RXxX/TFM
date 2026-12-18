@@ -9,13 +9,14 @@ from tfm.envs.chicken import IteratedChicken
 from tfm.envs.matching_pennies import IteratedMatchingPennies
 from tfm.envs.prisoners_dilemma import IteratedPrisonersDilemma
 from tfm.envs.tandem import TandemGameEnv
-from tfm.envs.ultimatum import UltimatumGameEnv
+from tfm.envs.ultimatum import SequentialUltimatumGameEnv, UltimatumGameEnv
 
 ENVIRONMENTS: dict[str, type[MultiAgentEnv]] = {
     "ipd": IteratedPrisonersDilemma,
     "matching_pennies": IteratedMatchingPennies,
     "chicken": IteratedChicken,
     "ultimatum": UltimatumGameEnv,
+    "ultimatum_sequential": SequentialUltimatumGameEnv,
     "tandem": TandemGameEnv,
 }
 
