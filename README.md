@@ -8,6 +8,46 @@ opponent shaping) improve those decisions?
 See [`docs/research_note.md`](docs/research_note.md) for the current research
 direction (a working draft, not yet verified).
 
+## Setup
+
+Requires Python >= 3.10.
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest                      # run the tests
+ruff check src tests        # lint
+```
+
+## Environments
+
+All games follow the [PettingZoo](https://pettingzoo.farama.org/) Parallel API
+(the multi-agent version of the Gymnasium API) and live in `src/tfm/envs/`:
+
+| Name (`make(...)`) | Class | Game |
+|---|---|---|
+| `"ipd"` | `IteratedPrisonersDilemma` | Iterated Prisoner's Dilemma (default payoffs R,S,T,P = 3,0,5,1) |
+| `"matching_pennies"` | `IteratedMatchingPennies` | Zero-sum; `player_0` matches, `player_1` mismatches |
+| `"chicken"` | `IteratedChicken` | Chicken / Hawk-Dove (default R,S,T,P = 0,-1,1,-10) |
+| `"ultimatum"` | `UltimatumGameEnv` | Repeated ultimatum game (strategy method, discrete offers, alternating roles) |
+| `"tandem"` | `TandemGameEnv` | Tandem game of Letcher et al. (2019), continuous actions |
+
+```python
+from tfm.envs import make
+
+env = make("ipd", num_rounds=100, memory=1, noise=0.05)
+obs, infos = env.reset(seed=0)
+while env.agents:
+    actions = {agent: env.action_space(agent).sample() for agent in env.agents}
+    obs, rewards, terminations, truncations, infos = env.step(actions)
+```
+
+Observations contain the last `memory` rounds, each seen from the observing
+agent's perspective; `env.history` keeps the full interaction history of the
+episode. Class hierarchy: `MultiAgentEnv` (API) -> `RepeatedGameEnv`
+(rounds, history, observations) -> `MatrixGameEnv` / `UltimatumGameEnv` /
+`TandemGameEnv` -> concrete games.
+
 ## Repository layout
 
 | Folder | Contents |
