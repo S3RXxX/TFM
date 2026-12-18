@@ -1,0 +1,286 @@
+% Project basis: the decisions that define the thesis. Draft for discussion.
+% Build:  latexmk -pdf project_basis.tex     (pdfLaTeX + biber)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage{microtype}
+\usepackage{csquotes}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[backend=biber,style=authoryear,maxcitenames=2,uniquelist=false]{biblatex}
+\addbibresource{references.bib}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+% Marks a decision the student still has to take or confirm.
+\newcommand{\decide}[1]{\textcolor{blue!60!black}{\textbf{[Decide: }#1\textbf{]}}}
+
+\title{Project basis\\[2pt]
+  \large Learning Opponent-Specific Reciprocity in Multi-Agent Reinforcement Learning}
+\author{Master's thesis --- working document}
+\date{Draft, \today}
+
+\begin{document}
+\maketitle
+
+\noindent\textit{Purpose of this document.} It fixes the basis of the project:
+the question, its scope, the method and how success is measured. Everything here is a
+proposal. Points marked \decide{\dots} need an explicit decision, and
+Section~\ref{sec:decisions} collects them.
+
+% ======================================================================
+\section{Summary}
+
+When people play repeated games they treat others according to how those others have
+treated them: they cooperate with cooperators, retaliate against exploiters and forgive
+those who change. This thesis studies whether a reinforcement-learning (RL) agent can
+\emph{learn} such opponent-specific behaviour (cooperation, retaliation and
+forgiveness) from its interaction history with each opponent, instead of following a
+hand-designed rule such as Tit-for-Tat (TFT). It also asks whether the agent decides
+better when it estimates \emph{what kind of reasoner} its opponent is: a fixed reactive
+rule, an adaptive learner, or a learner that anticipates the agent's own adaptation.
+The work uses small, well-understood repeated games (Iterated Prisoner's Dilemma,
+Chicken, Ultimatum game, with Matching Pennies and the Tandem game as controls) and
+measures both individual payoff and collective welfare.
+
+% ======================================================================
+\section{Background and positioning}
+
+\paragraph{Reciprocity.} Direct reciprocity, conditioning one's behaviour on past
+interactions with the same partner, is the classical mechanism that sustains cooperation
+in repeated games \parencite{axelrod1981evolution,axelrod1984evolution,nowak2006five}.
+The folk theorem shows that many cooperative outcomes are equilibria of the repeated
+game when the future matters enough \parencite{fudenberg1986folk}. Which strategy does
+well depends on the population and on noise: TFT is vulnerable to errors, while Generous
+TFT and Win-Stay-Lose-Shift recover from them
+\parencite{nowak1992tit,nowak1993strategy}; extortionate zero-determinant strategies show
+that a memory-one player can enforce unfair payoff relations \parencite{press2012iterated}.
+In the ultimatum game people reject unfair offers at a cost to themselves
+\parencite{guth1982experimental}, and fairness can evolve when players know which offers
+others have accepted in the past \parencite{nowak2000fairness}.
+
+\paragraph{Reciprocity learned by RL agents.} Multi-agent RL models repeated interaction
+as a Markov game \parencite{littman1994markov}; \textcite{hernandezleal2019survey} survey
+the deep-learning era. RL in the Iterated Prisoner's Dilemma (IPD) goes back to
+\textcite{sandholm1996multiagent}. LOLA agents, which take into account the
+learning step of their opponent, learn TFT-like reciprocity in the IPD where independent
+learners defect \parencite{foerster2018lola}; SOS, COLA, POLA, M-FOS and LOQA improve the
+stability, consistency, parameterisation invariance or scalability of this idea
+\parencite{letcher2019stable,willi2022cola,zhao2022pola,lu2022mfos,aghajohari2024loqa}.
+In richer environments, \textcite{lerer2017maintaining} build deep RL agents that
+generalise TFT, and sequential social dilemmas, inequity aversion and partner selection
+extend the setting \parencite{leibo2017multiagent,hughes2018inequity,anastassacos2020partner,leibo2021meltingpot}.
+Most recently, \textcite{su2025multiagent} use multi-agent RL to discover finite-memory
+strategies, including a memory-two reciprocal strategy, in iterated and evolutionary
+games.
+
+\paragraph{Opponent modelling and bounded rationality.} Agents can infer the policy,
+type or intentions of others from their behaviour
+\parencite{albrecht2018autonomous,he2016opponent,rabinowitz2018machine}; agents trained
+across many partners with recurrent policies can adapt within an episode
+\parencite{duan2016rl2}. Level-$k$ and cognitive-hierarchy models describe players
+with different depths of strategic reasoning
+\parencite{nagel1995unraveling,stahl1995players,camerer2004cognitive}, and recursive
+reasoning has been brought into multi-agent RL by PR2 and GR2
+\parencite{wen2019pr2,wen2020gr2}. \textcite{kleimanweiner2016coordinate} model social
+interaction as reasoning about whether others cooperate or compete.
+
+\paragraph{Gap (candidate).} Learning reciprocity is therefore \emph{not} new, and the
+thesis must not claim it is. The candidate gap is the combination of three elements that
+these works mostly study separately:
+\begin{enumerate}[label=(\roman*)]
+  \item a \emph{single} learned agent facing a \emph{heterogeneous population} of
+        opponents, who must identify each opponent from its own history with it and respond
+        specifically (cooperate, retaliate, forgive, or exploit) --- rather than two
+        learners shaping each other in self-play;
+  \item an explicit estimate of the opponent's \emph{strategic sophistication}, used to
+        choose the response;
+  \item evaluation on \emph{both} individual and collective outcomes (welfare, inequality)
+        across games with different structure, under noise and against unseen opponents.
+\end{enumerate}
+This gap must be checked against recent work before it is fixed. Recent preprints that
+seem close and that could not be verified while writing this draft (to read first):
+arXiv:2610.15054 (\textit{Multi-Agent Learning of Reactive Strategies in Iterated Games}),
+arXiv:2610.24793 (\textit{Cooperation Without Shared Rewards via Reciprocal Q-Augmentation})
+and arXiv:2608.28977 (network topology and opponent identity in deep RL agents).
+
+% ======================================================================
+\section{Research questions and hypotheses}
+
+\begin{description}[style=nextline,leftmargin=1.2cm]
+  \item[RQ1 --- Learned reciprocity.] Can an RL agent trained against a heterogeneous
+    population learn opponent-specific reciprocity from interaction histories, and how does
+    it compare with the best fixed strategies (TFT, Generous TFT, WSLS) with and without
+    execution noise?
+  \item[RQ2 --- Explicit opponent modelling.] Does explicitly inferring the opponent's
+    behaviour or type (an opponent model) make adaptation faster and returns higher than
+    relying only on implicit memory (a recurrent policy)?
+  \item[RQ3 --- Strategic sophistication.] Does conditioning on an estimate of the
+    opponent's sophistication (reactive, adaptive or learning-aware; see
+    Section~\ref{sec:levels}) improve the agent's response, in particular against
+    \emph{learning} opponents?
+  \item[RQ4 --- Social outcomes.] What does learned reciprocity do to collective welfare
+    and fairness: does it mainly sustain cooperation or mainly exploit, and how does
+    this change across games (Prisoner's Dilemma, Chicken, Ultimatum)?
+\end{description}
+
+\noindent Hypotheses, to be tested and allowed to fail:
+\begin{description}[leftmargin=1.2cm,labelwidth=0.9cm]
+  \item[H1] A history-conditioned agent matches or beats the best fixed strategy against
+    the training population, and degrades less than TFT under noise.
+  \item[H2] An explicit opponent model reduces the number of rounds needed to reach the
+    best response to a new opponent.
+  \item[H3] Against learning opponents, the right response differs from the right response
+    to a fixed strategy with the same past behaviour, so sophistication-aware agents do better.
+  \item[H4] In the Prisoner's Dilemma learned reciprocity raises welfare; in Matching
+    Pennies (zero-sum) it gives no advantage, which serves as a negative control.
+\end{description}
+
+% ======================================================================
+\section{Operational definitions}\label{sec:levels}
+
+\paragraph{Behaviour.} In two-action games, action 0 is \emph{cooperate} and 1
+\emph{defect}. \emph{Retaliation}: defecting in the round after the opponent defected.
+\emph{Forgiveness}: returning to cooperation after the opponent's defection while the
+opponent cooperates again. \emph{Exploitation}: defecting against an opponent that keeps
+cooperating. Punishment that is costly to the punisher is distinguished from mere
+non-cooperation; in the ultimatum game, rejecting a positive offer is costly punishment.
+
+\paragraph{Levels of strategic sophistication.} A proposed mapping of level-$k$ reasoning
+to repeated games \decide{keep this mapping or define another one}:
+\begin{itemize}
+  \item \textbf{Level 0 --- reactive}: a fixed rule of the history (AllC, AllD, Random,
+        TFT, Grim Trigger, WSLS, \dots). It does not adapt to who it plays against.
+  \item \textbf{Level 1 --- adaptive}: learns a best response to its opponent, treating the
+        opponent as fixed (e.g.\ a naive policy-gradient or Q-learner).
+  \item \textbf{Level 2 --- learning-aware}: models its opponent as a level-1 learner and
+        anticipates (shapes) its adaptation (e.g.\ LOLA, POLA, M-FOS).
+\end{itemize}
+The agent's task in RQ3 is to infer this level from the interaction and respond to it:
+for example, against a level-1 learner, temporarily refusing to cooperate can teach it to
+cooperate, which would be pointless against a level-0 AllD.
+
+% ======================================================================
+\section{Scope}
+
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+  \toprule
+  In scope & Two-player repeated games; the Iterated Prisoner's Dilemma (main testbed),
+             Iterated Chicken and the repeated Ultimatum game (both versions); Matching Pennies
+             (zero-sum control) and the Tandem game (control for learning-aware methods);
+             execution noise; fixed and learning opponents. \\
+  Possible extension & One sequential social dilemma (e.g.\ from Melting Pot
+             \parencite{leibo2021meltingpot}), only if the matrix-game results are solid
+             \decide{include or not}. \\
+  Out of scope & Commercial video games (e.g.\ Mario Kart); populations with
+             reputation/indirect reciprocity; large-scale evolutionary dynamics; human
+             experiments. \\
+  \bottomrule
+\end{tabularx}
+
+% ======================================================================
+\section{Method}
+
+\paragraph{Environments.} Already implemented (PettingZoo Parallel API,
+\cite{terry2021pettingzoo}): IPD, Chicken, Matching Pennies, Ultimatum game (strategy
+method and two-step version) and Tandem game. Observations contain the last $m$ rounds;
+execution noise flips actions with probability $\varepsilon$.
+
+\paragraph{Opponents.} Already implemented: AllC, AllD, Random, TFT, Suspicious TFT,
+Generous TFT, Tit-for-Two-Tats, Grim Trigger, WSLS. To add: learning opponents (naive
+learner = level 1; LOLA or POLA = level 2) and held-out fixed strategies for
+generalisation (e.g.\ extortionate ZD strategies \parencite{press2012iterated},
+alternators, memory-two strategies).
+
+\paragraph{Agents compared.}
+\begin{enumerate}[label=A\arabic*]
+  \setcounter{enumi}{-1}
+  \item Memoryless independent learner (observes nothing about the past) --- lower bound.
+  \item Memory-$m$ learner (tabular or small MLP on the last $m$ rounds).
+  \item Recurrent policy over the whole history, trained across the opponent population
+        (implicit adaptation, in the spirit of RL$^2$ \parencite{duan2016rl2}).
+  \item A2 plus an explicit opponent model: an auxiliary head that predicts the opponent's
+        next action and/or type \parencite{he2016opponent,rabinowitz2018machine}.
+  \item A3 plus sophistication inference (level 0/1/2) used as policy input.
+\end{enumerate}
+Reference points: the fixed strategies, and LOLA/POLA in self-play.
+\decide{RL algorithm: tabular Q-learning for A0--A1 and PPO (or REINFORCE) for A2--A4?}
+
+\paragraph{Training and evaluation protocol.} Train against a population of opponents
+sampled per episode; evaluate with frozen policies in the round-robin tournament already
+implemented (every pair, both seats, several seeds). Held-out opponents measure
+generalisation. All results with at least 5 seeds, mean and confidence intervals.
+
+\paragraph{Metrics.}
+\begin{itemize}
+  \item Individual: mean reward per round; reward against each opponent type; regret
+        with respect to the best response to each opponent.
+  \item Behavioural: cooperation rate per opponent, retaliation and forgiveness rates,
+        rounds until the response stabilises (adaptation speed), exploitability.
+  \item Collective: utilitarian welfare (sum of rewards), inequality (absolute payoff
+        difference, or Gini), and in the ultimatum game offered and accepted shares.
+  \item Robustness: all of the above as a function of the noise level $\varepsilon$.
+\end{itemize}
+
+% ======================================================================
+\section{Work plan}
+
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+  \toprule
+  Phase & Duration & Content and deliverable \\
+  \midrule
+  P0 & done & Repository, environments, fixed opponents, tournament, tests. \\
+  P1 & \decide{weeks} & Literature check of the gap (Section~\ref{sec:decisions}); final RQs. \\
+  P2 & \decide{weeks} & A0--A1 in the IPD vs fixed opponents; first tournament with
+                       learned agents (RQ1 baseline). \\
+  P3 & \decide{weeks} & Learning opponents (naive learner, LOLA/POLA); A2 recurrent agent. \\
+  P4 & \decide{weeks} & A3 (opponent model) and A4 (sophistication); RQ2--RQ3 experiments. \\
+  P5 & \decide{weeks} & Chicken, Ultimatum, controls; welfare analysis (RQ4); noise and
+                       held-out opponents. \\
+  P6 & \decide{weeks} & Writing; optional sequential social dilemma. \\
+  \bottomrule
+\end{tabularx}
+
+% ======================================================================
+\section{Risks and mitigations}
+
+\begin{itemize}
+  \item \textbf{The gap is already covered} by recent work. \emph{Mitigation:} P1
+        literature check; shift the emphasis to the element that remains open (most
+        likely the sophistication inference, RQ3, or the welfare analysis, RQ4).
+  \item \textbf{Learning opponents are unstable} (LOLA is sensitive to hyperparameters).
+        \emph{Mitigation:} use exact-gradient versions on memory-one IPD policies first,
+        which are well documented; POLA or M-FOS only if needed.
+  \item \textbf{Level inference is ill-posed}: a level-1 learner that has converged may
+        behave like a level-0 rule. \emph{Mitigation:} measure inference only where the
+        levels are behaviourally distinguishable, and report it honestly.
+  \item \textbf{Results do not transfer beyond the IPD}. \emph{Mitigation:} this is itself
+        a result for RQ4; Chicken and the Ultimatum game are cheap to run with the
+        existing code.
+\end{itemize}
+
+% ======================================================================
+\section{Open decisions}\label{sec:decisions}
+
+\begin{enumerate}
+  \item Working title: keep the current one?
+  \item Research questions: keep all four, or focus on RQ1--RQ3 and treat RQ4 as analysis?
+  \item Sophistication levels: accept the level-0/1/2 mapping of Section~\ref{sec:levels}?
+  \item Games: IPD as main testbed plus Chicken and Ultimatum, with Matching Pennies and
+        Tandem only as controls?
+  \item Sequential social dilemma (Melting Pot): include as an extension or drop?
+  \item RL algorithms (tabular Q-learning, PPO, REINFORCE) and available compute (GPU or CPU only)?
+  \item Timeline: submission date and length of each phase.
+  \item Report format: university template, language of the abstract(s), page limit.
+  \item Supervisor feedback to incorporate: \dots
+\end{enumerate}
+
+\printbibliography
+
+\end{document}
