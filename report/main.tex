@@ -1,0 +1,49 @@
+% Master's thesis: main file.
+% Build from this folder with:  latexmk main.tex   (output in build/main.pdf)
+% To compile only some chapters, uncomment and edit \includeonly below.
+\documentclass[11pt,a4paper,twoside,openright]{report}
+
+\input{preamble}
+\input{macros}
+\input{metadata}
+
+% \includeonly{chapters/04_environments/chapter}
+
+\begin{document}
+
+% ------------------------------------------------------------ front matter
+\pagenumbering{roman}
+\input{frontmatter/titlepage}
+\input{frontmatter/abstract}
+\input{frontmatter/acknowledgements}
+\tableofcontents
+\listoffigures
+\listoftables
+\input{frontmatter/abbreviations}
+
+% ------------------------------------------------------------- main matter
+\cleardoublepage
+\pagenumbering{arabic}
+\include{chapters/01_introduction/chapter}
+\include{chapters/02_background/chapter}
+\include{chapters/03_related_work/chapter}
+\include{chapters/04_environments/chapter}
+\include{chapters/05_methods/chapter}
+\include{chapters/06_experimental_setup/chapter}
+\include{chapters/07_results/chapter}
+\include{chapters/08_discussion/chapter}
+\include{chapters/09_conclusion/chapter}
+
+% ------------------------------------------------------------ bibliography
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{Bibliography}
+\printbibliography
+
+% -------------------------------------------------------------- appendices
+\appendix
+\include{appendices/a_environment_details/chapter}
+\include{appendices/b_hyperparameters/chapter}
+\include{appendices/c_additional_results/chapter}
+
+\end{document}

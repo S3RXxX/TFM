@@ -1,0 +1,26 @@
+% Mathematical notation. Define symbols here, once, and use the macros in the text.
+
+% Sets and probability
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\DeclareMathOperator*{\E}{\mathbb{E}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+% Agents, actions, policies
+\newcommand{\agents}{\mathcal{N}}        % set of agents
+\newcommand{\states}{\mathcal{S}}        % state space
+\newcommand{\actions}{\mathcal{A}}       % action space
+\newcommand{\obs}{\mathcal{O}}           % observation space
+\newcommand{\policy}{\pi}                % policy
+\newcommand{\params}{\theta}             % policy parameters
+\newcommand{\discount}{\gamma}           % discount factor
+\newcommand{\history}[2]{h_{#1#2}}       % interaction history between agents #1 and #2
+\newcommand{\oppembed}[1]{z_{#1}}        % learned representation of opponent #1
+\newcommand{\level}[1]{k_{#1}}           % reasoning level of agent #1
+
+% Payoffs of symmetric 2x2 games
+\newcommand{\Rew}{R}   % mutual cooperation
+\newcommand{\Suc}{S}   % sucker's payoff
+\newcommand{\Tem}{T}   % temptation
+\newcommand{\Pun}{P}   % mutual defection

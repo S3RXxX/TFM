@@ -1,0 +1,52 @@
+% Packages and document-wide settings. Mathematical notation lives in macros.tex.
+
+% ----------------------------------------------------------------- language and fonts
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage{microtype}
+\usepackage{csquotes}
+
+% ------------------------------------------------------------------------- layout
+\usepackage[a4paper, margin=2.5cm, bindingoffset=0.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% --------------------------------------------------------------------------- maths
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage{bm}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[chapter]
+\newtheorem{example}[definition]{Example}
+\theoremstyle{plain}
+\newtheorem{proposition}[definition]{Proposition}
+\newtheorem{theorem}[definition]{Theorem}
+\newtheorem{lemma}[definition]{Lemma}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+% ------------------------------------------------------------- figures and tables
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{tikz}
+
+% ---------------------------------------------------------------------- algorithms
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+% -------------------------------------------------------------------- bibliography
+\usepackage[backend=biber, style=authoryear, maxcitenames=2, uniquelist=false]{biblatex}
+\addbibresource{bib/references.bib}
+
+% ---------------------------------------------------------------------- todo notes
+% Use \todo{...} while writing; load with [disable] to hide all notes in the final version.
+\usepackage[colorinlistoftodos, textsize=small]{todonotes}
+
+% ---------------------------------------------- hyperlinks (load last, then cleveref)
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise, noabbrev]{cleveref}

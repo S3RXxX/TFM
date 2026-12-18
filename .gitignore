@@ -243,3 +243,4 @@ literature/pdfs/
 *.lot
 report/**/*.log
 report/*.pdf
+report/build/
