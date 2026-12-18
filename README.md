@@ -77,6 +77,32 @@ at the start of the episode, `act()` for its action each round, and
 `observe(own_action, opponent_action)` with the executed actions from
 `infos[agent]["actions"]` after each step.
 
+## Agents and tournaments
+
+Every player implements the `Agent` interface (`src/tfm/agents/`):
+`reset(seed, agent_id)`, `act(observation, info)` and `observe(...)` after each
+step. Learned agents implement it directly; `StrategyAgent` wraps a fixed
+strategy and `PolicyAgent` wraps any trained policy function
+`policy(observation, info, rng) -> action`.
+
+`run_round_robin` (`src/tfm/evaluation/`) plays every ordered pair of
+participants (both seats, plus self-play), learned and fixed alike:
+
+```python
+from tfm.envs import make
+from tfm.evaluation import Participant, run_round_robin, static_participants
+
+participants = static_participants() + [Participant.from_policy("my_agent", my_policy)]
+result = run_round_robin(lambda: make("ipd", num_rounds=200), participants,
+                         repetitions=10, seed=0)
+print(result.format_table())            # payoff matrix and ranking
+result.group_payoffs()                  # {("learned", "static"): ..., ("static", "learned"): ..., ...}
+result.save_csv("results/runs/tournament/my_run")
+```
+
+From the command line (fixed strategies only):
+`python scripts/run_tournament.py --game ipd --rounds 200 --repetitions 10 --noise 0.05`.
+
 ## Repository layout
 
 | Folder | Contents |
